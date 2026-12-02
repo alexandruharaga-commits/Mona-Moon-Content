@@ -94,13 +94,14 @@ button{cursor:pointer}
 <section id="markets" class="screen">
   <header class="topbar"><button class="iconbtn" data-go="home">‹</button><div class="brand"><div class="brandMark"><img src="icon-exact.jpg" alt=""></div><div class="brandText"><b>AURON</b><small>MARKET ANALYSIS</small></div></div><button class="iconbtn" id="marketRefresh">↻</button></header>
   <article class="glass card goldline">
-    <div class="priceHeader"><div class="coinIcon">₿</div><div><div class="eyebrow">SELECTED MARKET</div><b id="marketPair">BTC/USDT</b></div><div class="right"><strong id="marketPrice">$—</strong><small id="marketChange" class="muted">Live data</small></div></div>
+    <div class="priceHeader"><div class="coinIcon">₿</div><div><div class="eyebrow">SELECTED MARKET</div><b id="marketPair">BTC/EUR</b></div><div class="right"><strong id="marketPrice">€—</strong><small id="marketChange" class="muted">Ultima lumânare închisă</small></div></div>
     <div class="stats"><div class="stat"><small>Scanner</small><b id="scannerState">Standby</b></div><div class="stat"><small>Universe</small><b id="scannerUniverse">0</b></div><div class="stat"><small>Mode</small><b>Spot</b></div><div class="stat"><small>Risk</small><b>5–10 USDT</b></div></div>
   </article>
-  <div class="timeframes"><button>1m</button><button>5m</button><button>15m</button><button>1H</button><button class="active">4H</button><button>1D</button><button>1W</button></div>
-  <div class="chartBox"><svg viewBox="0 0 760 270" preserveAspectRatio="none"><g stroke="#1f2226" stroke-width="1"><path d="M0 45H760M0 90H760M0 135H760M0 180H760M0 225H760"/><path d="M95 0V270M190 0V270M285 0V270M380 0V270M475 0V270M570 0V270M665 0V270"/></g><polyline points="0,216 35,205 68,220 100,194 132,188 165,170 198,178 230,150 260,157 295,133 330,147 365,126 400,137 435,111 470,95 505,108 540,82 575,68 610,77 640,51 675,42 710,58 760,33" fill="none" stroke="#e0b45b" stroke-width="4"/><polyline points="0,230 60,220 120,211 180,202 240,191 300,181 360,173 420,164 480,151 540,139 600,127 660,117 760,100" fill="none" stroke="#5270bd" stroke-width="2"/></svg></div>
-  <div class="chartBox rsi"><svg viewBox="0 0 760 74" preserveAspectRatio="none"><path d="M0 39 L45 48 L90 31 L135 44 L180 29 L225 35 L270 20 L315 41 L360 45 L405 24 L450 30 L495 16 L540 24 L585 12 L630 28 L675 19 L720 36 L760 31" fill="none" stroke="#d6aa4e" stroke-width="3"/></svg></div>
-  <section class="section glass card signalBox goldline"><div class="monitorStatus"><div class="eyebrow">AURON ANALYSIS</div><span class="pill live"><i class="dot"></i>LIVE</span></div><h2 id="analysisTitle">WAIT</h2><p id="analysisText">AURON is scanning the market. A trade suggestion appears only when the configured conditions are met.</p><div class="tags"><span class="tagPill">Technical</span><span class="tagPill">Risk gated</span><span class="tagPill">Human approval</span></div><button class="btn btnGold btnWide" style="margin-top:12px" data-go="signal">View Trade Suggestion</button></section>
+  <div class="eyebrow" style="margin:12px 0">BTC/EUR · OKX EUROPE</div>
+<div class="timeframes" id="okxIntervals"><button type="button" data-bar="1m" aria-pressed="false">1m</button><button type="button" data-bar="5m" aria-pressed="false">5m</button><button type="button" data-bar="15m" aria-pressed="false">15m</button><button type="button" data-bar="1H" aria-pressed="false">1H</button><button type="button" data-bar="4H" class="active" aria-pressed="true">4H</button><button type="button" data-bar="1D" aria-pressed="false">1D</button><button type="button" data-bar="1W" aria-pressed="false">1W</button></div>
+  <div class="chartBox" id="okxChart" aria-live="polite"></div>
+  <div class="chartBox rsi" id="okxRsi" aria-live="polite"></div>
+  <section class="section glass card signalBox goldline"><div class="monitorStatus"><div class="eyebrow">AURON ANALYSIS</div><span class="pill" id="analysisConnection">CHECKING</span></div><h2 id="analysisTitle">CHECKING</h2><p id="analysisText">AURON is scanning the market. A trade suggestion appears only when the configured conditions are met.</p><div class="tags"><span class="tagPill">Technical</span><span class="tagPill">Risk gated</span><span class="tagPill">Human approval</span></div><button class="btn btnGold btnWide" style="margin-top:12px" data-go="signal">View Trade Suggestion</button></section>
 </section>
 
 <section id="signal" class="screen">
@@ -194,6 +195,7 @@ function show(id){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.go===id));
   window.scrollTo({top:0,behavior:'instant'});
   location.hash=id==='login'?'':id;
+  if(id==='markets')loadOkxChart();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)show(b.dataset.go)});
 function setSession(email){localStorage.setItem('auronSession',JSON.stringify({email,at:Date.now()}));$('profileEmail').textContent=email||'Private beta';show('home');syncAll()}
@@ -254,11 +256,11 @@ async function marketData(){
     const [r,rr]=await Promise.all([fetch(CFG.coingecko,{cache:'no-store'}),fetch(CFG.radar,{cache:'no-store'})]);
     if(!r.ok)throw new Error('price feed');
     const rows=await r.json();state.market=rows;renderCoins(rows);
-    const btc=rows.find(x=>x.id==='bitcoin')||{};$('marketPrice').textContent=money(btc.current_price);const ch=Number(btc.price_change_percentage_24h||0);$('marketChange').textContent=(ch>=0?'+':'')+ch.toFixed(2)+'% (24h)';$('marketChange').className=ch>=0?'positive':'negative';
+    const btc=rows.find(x=>x.id==='bitcoin')||{};
     $('portfolioChart').innerHTML=sparkSvg(btc.sparkline_in_7d?.price||[], '#e8bd63');
     if(rr.ok)renderRadar(await rr.json()); else renderRadar(rows);
   }catch(e){
-    if(!$('coins').children.length)renderCoins([]);$('marketChange').textContent='Public price feed unavailable';$('marketChange').className='muted';$('portfolioChart').innerHTML='<div class="muted" style="padding-top:34px;font-size:11px">Live chart unavailable</div>';renderRadar([]);
+    if(!$('coins').children.length)renderCoins([]);$('portfolioChart').innerHTML='<div class="muted" style="padding-top:34px;font-size:11px">Live chart unavailable</div>';renderRadar([]);
   }
 }
 function proposalActive(p){return p&&p.id&&!['approved','approved_for_handoff','rejected','expired'].includes(String(p.status||'pending').toLowerCase())}
@@ -277,12 +279,12 @@ function renderStatus(d){
   $('portfolioSub').textContent=a.ok?'OKX authorized':'OKX account read unavailable';$('portfolioSub').className=a.ok?'positive':'muted';
   $('scannerState').textContent=s.state||'Standby';$('scannerUniverse').textContent=m.universe||0;$('scannerSetting').textContent=(s.state||'Standby')+' · OKX SPOT';
   $('okxState').textContent=a.ok?'Authorized read-only account connection':(a.message||'Unavailable');$('okxBadge').textContent=a.ok?'AUTHORIZED':'OFFLINE';$('okxBadge').className=a.ok?'pill live':'pill';
-  if(m.pair)$('marketPair').textContent=String(m.pair).replace('-','/');
+  $('analysisConnection').textContent='CONNECTED';
   renderProposal(d?.proposal||d?.tradeProposal||d?.pendingTrade);
 }
 async function backendStatus(){
   try{const r=await fetch(CFG.statusUrl,{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d?.message||'Backend');renderStatus(d)}
-  catch(e){$('okxState').textContent='Backend unavailable';$('okxBadge').textContent='OFFLINE';$('okxBadge').className='pill';toast('AURON backend indisponibil')}
+  catch(e){state.status=null;renderProposal(null);$('analysisConnection').textContent='OFFLINE';$('analysisTitle').textContent='OFFLINE';$('analysisText').textContent='Starea scannerului nu poate fi verificată. Graficul public OKX este separat.';$('scannerState').textContent='Offline';$('scannerUniverse').textContent='—';$('scannerSetting').textContent='Offline';$('sigTitle').textContent='BACKEND INDISPONIBIL';$('sigReason').textContent='Nu se poate verifica dacă există o propunere.';$('signalActionHint').textContent='Aprobarea și respingerea sunt blocate.';$('okxState').textContent='Backend unavailable';$('okxBadge').textContent='OFFLINE';$('okxBadge').className='pill';toast('AURON backend indisponibil')}
 }
 async function syncAll(){await Promise.allSettled([backendStatus(),marketData()]);renderTrade();renderHistory()}
 async function decide(decision){
@@ -300,7 +302,7 @@ async function decide(decision){
 }
 $('approveBtn').onclick=()=>decide('approve');$('rejectBtn').onclick=()=>decide('reject');
 function renderTrade(){
-  const p=state.approved;
+  const p=state.status?state.approved:null;
   if(!p){
     $('tradePair').textContent='No approved trade';
     $('tradeStatus').textContent='WAITING';
@@ -320,12 +322,67 @@ function renderTrade(){
   $('monitorBadgeText').textContent=state.openUrl?'AWAITING FINAL SUBMIT':'APPROVED';
   $('monitorBadge').className=state.openUrl?'pill live':'pill';
 }
-$('openOkx').onclick=()=>{if(state.openUrl)location.href=state.openUrl;else toast('Niciun handoff OKX disponibil.')};
+$('openOkx').onclick=()=>{if(state.status&&state.openUrl)location.href=state.openUrl;else toast('Niciun handoff OKX disponibil.')};
 function getHistory(){try{return JSON.parse(localStorage.getItem('auronHistory')||'[]')}catch(e){return[]}}
 function pushHistory(x){const h=getHistory();h.unshift(x);localStorage.setItem('auronHistory',JSON.stringify(h.slice(0,100)));renderHistory()}
 function renderHistory(){const h=getHistory();$('histSignals').textContent=h.length;$('histApproved').textContent=h.filter(x=>x.decision==='approve').length;$('histRejected').textContent=h.filter(x=>x.decision==='reject').length;$('historyList').innerHTML=h.length?h.map(x=>'<div class="historyItem"><div class="coinIcon">'+(x.decision==='approve'?'✓':'×')+'</div><div><b>'+String(x.pair||'Signal').replace('-','/')+'</b><small>'+new Date(x.at).toLocaleString()+' · '+x.status+'</small></div><div class="amount '+(x.decision==='approve'?'positive':'negative')+'">'+x.decision.toUpperCase()+'<small>'+(x.amount?x.amount+' USDT':'')+'</small></div></div>').join(''):'<div class="muted">No AURON decisions stored on this device yet.</div>'}
 $('clearHistory').onclick=()=>{localStorage.removeItem('auronHistory');renderHistory();toast('Istoric local curățat')};
-$('settingsRefresh').onclick=syncAll;$('marketRefresh').onclick=marketData;
+let okxBar='4H',okxRequest=0,okxAbort;
+function okxRSI(p){
+  if(p.length<15)return [];
+  let gain=0,loss=0;
+  const values=[];
+  for(let i=1;i<p.length;i++){
+    const d=p[i]-p[i-1],g=Math.max(0,d),l=Math.max(0,-d);
+    if(i<=14){gain+=g/14;loss+=l/14}
+    else{gain=(gain*13+g)/14;loss=(loss*13+l)/14}
+    if(i>=14)values.push(gain===0&&loss===0?50:loss===0?100:100-100/(1+gain/loss));
+  }
+  return values;
+}
+function okxCandles(rows){
+  const valid=new Map();
+  for(const row of rows){if(!Array.isArray(row)||row[8]!=='1')continue;
+    const [time,o,h,l,c]=row.slice(0,5).map(Number);
+    if([time,o,h,l,c].every(Number.isFinite)&&time>0&&l>0&&h>=Math.max(o,c)&&l<=Math.min(o,c))valid.set(time,{time,o,h,l,c});
+  }
+  return [...valid.values()].sort((a,b)=>a.time-b.time);
+}
+function drawOkxCandles(candles){
+  const lo=Math.min(...candles.map(v=>v.l)),hi=Math.max(...candles.map(v=>v.h)),step=720/candles.length;
+  const y=n=>12+(hi-n)*240/Math.max(hi-lo,1e-9);
+  return '<svg viewBox="0 0 760 270" role="img" aria-label="BTC/EUR candlesticks">'+candles.map((v,i)=>{
+    const x=20+step*(i+.5),w=Math.max(2,step*.58),color=v.c>=v.o?'#25d7a1':'#ff6677';
+    return '<line x1="'+x+'" x2="'+x+'" y1="'+y(v.h)+'" y2="'+y(v.l)+'" stroke="'+color+'"/><rect x="'+(x-w/2)+'" y="'+Math.min(y(v.o),y(v.c))+'" width="'+w+'" height="'+Math.max(1,Math.abs(y(v.o)-y(v.c)))+'" fill="'+color+'"/>';
+  }).join('')+'</svg>';
+}
+async function loadOkxChart(){
+  const request=++okxRequest,bar=okxBar;
+  if(okxAbort)okxAbort.abort();
+  const controller=new AbortController();okxAbort=controller;
+  const deadline=setTimeout(()=>controller.abort(),8000);
+  const chart=$('okxChart'),rsi=$('okxRsi');
+  chart.textContent='Se încarcă BTC/EUR · '+bar;rsi.textContent='Se calculează RSI';$('marketPrice').textContent='€—';$('marketChange').textContent='Se încarcă · '+bar;
+  try{
+    const url='https://eea.okx.com/api/v5/market/candles?instId=BTC-EUR&limit=80&bar='+encodeURIComponent(bar);
+    const res=await fetch(url,{cache:'no-store',signal:controller.signal});if(!res.ok)throw Error('HTTP '+res.status);
+    const data=await res.json();if(data.code!=='0'||!Array.isArray(data.data))throw Error('Feed invalid');
+    const bars=okxCandles(data.data);if(bars.length<15)throw Error('Date insuficiente');
+    if(request!==okxRequest)return;
+    chart.innerHTML=drawOkxCandles(bars);const last=bars[bars.length-1];$('marketPrice').textContent='€'+fmt(last.c,2);$('marketChange').textContent='Ultima lumânare închisă · '+bar;
+    const series=okxRSI(bars.map(b=>b.c));
+    const points=series.map((v,i)=>(20+720*i/Math.max(1,series.length-1))+','+(74-0.68*v)).join(' ');
+    rsi.innerHTML='<span class="eyebrow">RSI (14) · '+series.at(-1).toFixed(1)+'</span><svg viewBox="0 0 760 80" role="img" aria-label="RSI"><polyline points="'+points+'" fill="none" stroke="#d6aa4e" stroke-width="3"/></svg>';
+  }catch(e){if(request===okxRequest){chart.textContent='Grafic OKX indisponibil · '+bar;rsi.textContent='RSI indisponibil';$('marketChange').textContent='Date OKX indisponibile';}}
+  finally{clearTimeout(deadline);}
+}
+$('okxIntervals').addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-bar]');if(!btn||!Array.from($('okxIntervals').querySelectorAll('button[data-bar]')).includes(btn))return;
+  okxBar=btn.dataset.bar;
+  for(const b of $('okxIntervals').querySelectorAll('button[data-bar]')){b.classList.toggle('active',b===btn);b.setAttribute('aria-pressed',String(b===btn));}
+  loadOkxChart();
+});
+$('settingsRefresh').onclick=syncAll;$('marketRefresh').onclick=()=>{loadOkxChart();backendStatus();};
 $('modalClose').onclick=()=>{$('modal').classList.remove('show');show('trade')};$('modalAction').onclick=()=>{if(state.openUrl)location.href=state.openUrl;else $('modal').classList.remove('show')};
 async function forceLatestAuron(){
   const stateEl=$('updateState'); if(stateEl) stateEl.textContent='Checking latest AURON build…';
