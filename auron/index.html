@@ -105,7 +105,7 @@ button{cursor:pointer}
 </section>
 
 <section id="signal" class="screen">
-  <header class="topbar"><button class="iconbtn" data-go="markets">‹</button><div class="brand"><div class="brandMark"><img src="icon-exact.jpg" alt=""></div><div class="brandText"><b>AURON</b><small>TRADE SUGGESTION</small></div></div><span id="signalLive" class="pill live"><i class="dot"></i>LIVE</span></header>
+  <header class="topbar"><button class="iconbtn" data-go="markets">‹</button><div class="brand"><div class="brandMark"><img src="icon-exact.jpg" alt=""></div><div class="brandText"><b>AURON</b><small>TRADE SUGGESTION</small></div></div><span id="signalLive" class="pill">CHECKING</span></header>
   <article class="glass card signalBox goldline"><div class="eyebrow">AURON TRADE SUGGESTION</div><h2 id="sigTitle">NO ACTIVE SIGNAL</h2><p id="sigReason">AURON has not produced a valid setup yet.</p><div class="signalData"><div class="signalCell"><small>Entry</small><b id="sigEntry">—</b></div><div class="signalCell"><small>Take Profit</small><b id="sigTp">—</b></div><div class="signalCell"><small>Stop Loss</small><b id="sigSl">—</b></div><div class="signalCell"><small>Confidence</small><b id="sigConf">—</b></div></div><div class="signalData"><div class="signalCell"><small>Amount</small><b id="sigAmount">5–10 USDT</b></div><div class="signalCell"><small>Execution</small><b>Manual submit</b></div><div class="signalCell"><small>Exchange</small><b>OKX</b></div><div class="signalCell"><small>Expiry</small><b id="sigExpiry">—</b></div></div></article>
   <div class="notice section">AURON can approve the handoff, but it does not press the final real-money Submit button for you. After approval, the OKX trade screen opens for your final check.</div>
   <div id="signalActionHint" class="muted" style="text-align:center;font-size:11px;margin-top:12px">Waiting for a valid AURON signal.</div><div class="actions2"><button class="btn btnGreen" id="approveBtn" disabled>✓ APPROVE TRADE</button><button class="btn btnRed" id="rejectBtn" disabled>✕ REJECT</button></div>
@@ -279,12 +279,12 @@ function renderStatus(d){
   $('portfolioSub').textContent=a.ok?'OKX authorized':'OKX account read unavailable';$('portfolioSub').className=a.ok?'positive':'muted';
   $('scannerState').textContent=s.state||'Standby';$('scannerUniverse').textContent=m.universe||0;$('scannerSetting').textContent=(s.state||'Standby')+' · OKX SPOT';
   $('okxState').textContent=a.ok?'Authorized read-only account connection':(a.message||'Unavailable');$('okxBadge').textContent=a.ok?'AUTHORIZED':'OFFLINE';$('okxBadge').className=a.ok?'pill live':'pill';
-  $('analysisConnection').textContent='CONNECTED';
+  $('analysisConnection').textContent=$('signalLive').textContent='CONNECTED';
   renderProposal(d?.proposal||d?.tradeProposal||d?.pendingTrade);
 }
 async function backendStatus(){
   try{const r=await fetch(CFG.statusUrl,{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d?.message||'Backend');renderStatus(d)}
-  catch(e){state.status=null;renderProposal(null);$('analysisConnection').textContent='OFFLINE';$('analysisTitle').textContent='OFFLINE';$('analysisText').textContent='Starea scannerului nu poate fi verificată. Graficul public OKX este separat.';$('scannerState').textContent='Offline';$('scannerUniverse').textContent='—';$('scannerSetting').textContent='Offline';$('sigTitle').textContent='BACKEND INDISPONIBIL';$('sigReason').textContent='Nu se poate verifica dacă există o propunere.';$('signalActionHint').textContent='Aprobarea și respingerea sunt blocate.';$('okxState').textContent='Backend unavailable';$('okxBadge').textContent='OFFLINE';$('okxBadge').className='pill';toast('AURON backend indisponibil')}
+  catch(e){state.status=null;renderProposal(null);$('analysisConnection').textContent=$('signalLive').textContent='OFFLINE';$('analysisTitle').textContent='OFFLINE';$('analysisText').textContent='Starea scannerului nu poate fi verificată. Graficul public OKX este separat.';$('scannerState').textContent='Offline';$('scannerUniverse').textContent='—';$('scannerSetting').textContent='Offline';$('sigTitle').textContent='BACKEND INDISPONIBIL';$('sigReason').textContent='Nu se poate verifica dacă există o propunere.';$('signalActionHint').textContent='Aprobarea și respingerea sunt blocate.';$('okxState').textContent='Backend unavailable';$('okxBadge').textContent='OFFLINE';$('okxBadge').className='pill';toast('AURON backend indisponibil')}
 }
 async function syncAll(){await Promise.allSettled([backendStatus(),marketData()]);renderTrade();renderHistory()}
 async function decide(decision){
