@@ -1,0 +1,35 @@
+name: Hunter hardened verification
+on:
+  push:
+    branches: [hunter-alpha-0.6.2-no-updater]
+    paths:
+      - 'hunter-android/**'
+      - '.github/workflows/hunter-no-updater-verification.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+          cache-disabled: true
+      - name: Compile without release signing
+        working-directory: hunter-android
+        run: gradle --no-daemon :app:bundleRelease
+      - name: Verify the merged release manifest has no APK installer permission
+        working-directory: hunter-android
+        run: |
+          set -euo pipefail
+          manifest=$(find app/build/intermediates/merged_manifests -name AndroidManifest.xml -print -quit)
+          test -n "$manifest"
+          ! grep -F 'android.permission.REQUEST_INSTALL_PACKAGES' "$manifest"
