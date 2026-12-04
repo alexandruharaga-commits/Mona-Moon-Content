@@ -569,12 +569,7 @@ linear-gradient(90deg,#020304b7 0%,transparent 62%)}
     <div class="sectiontitle">Public wallet</div>
     <div id="walletProfile"></div>
     <div class="card"><div class="k">SECURITY</div><div class="small">No seed phrase storage • No private keys • No automatic claims • No automatic transfers or trades • External link domains are shown before opening.</div></div>
-    <div class="sectiontitle">App update</div>
-    <div class="card" id="updateCard">
-      <div class="row between"><div><div class="k">CURRENT VERSION</div><div class="v">v0.6.0</div></div><span class="pill gold" id="updateBadge">READY</span></div>
-      <div class="small" id="updateText">Signed update channel is active. Future builds install over this app and keep local settings.</div>
-      <button class="btn dark" id="updateButton" onclick="checkForUpdate()">CHECK FOR UPDATE</button>
-    </div>
+    <div class="card"><div class="k">VERSION</div><div class="v">v0.6.2</div><div class="small">This app does not download or install updates.</div></div>
     <button class="btn dark" onclick="showWalletSettings()">WALLET SETTINGS</button>
     <button class="btn red" onclick="resetOnboarding()">RESET LOCAL PROFILE</button>
   </section>
@@ -595,8 +590,7 @@ linear-gradient(90deg,#020304b7 0%,transparent 62%)}
 
 <script>
 const STATUS='https://alalex.app.n8n.cloud/webhook/hunter/status';
-const UPDATE_MANIFEST='https://raw.githubusercontent.com/alexandruharaga-commits/Mona-Moon-Content/hunter-alpha-v0.4/hunter-releases/update.json';
-const UI_VERSION='0.6.0';
+const UI_VERSION='0.6.2';
 let state={alerts:[],raw:null,filter:'All',scanning:false,scanTimers:[]};
 let selected=null;
 let walletReturnTarget='gate';
@@ -635,9 +629,6 @@ function useBiometric(){
     return;
   }
   HunterNative.startBiometric();
-}
-window.hunterUpdateStatus=function(message){
-  let msg=document.getElementById('updateText');if(msg)msg.textContent=message;
 }
 window.hunterBiometricSuccess=function(){
   localStorage.hunterEmail=localStorage.hunterEmail||'Biometric profile';
@@ -1006,38 +997,6 @@ function safeEnableAlerts(){
     HunterNative.toast('Could not enable alerts.');
     setTimeout(renderAlerts,250);
   }
-}
-function newerVersion(a,b){
-  let A=String(a||'0').split('.').map(Number),B=String(b||'0').split('.').map(Number);
-  for(let i=0;i<Math.max(A.length,B.length);i++){let x=A[i]||0,y=B[i]||0;if(x>y)return true;if(x<y)return false}
-  return false
-}
-let pendingUpdateUrl='';
-function setUpdateUi(label,text,action,url){
-  let badge=document.getElementById('updateBadge'),msg=document.getElementById('updateText'),btn=document.getElementById('updateButton');
-  if(badge)badge.textContent=label;if(msg)msg.textContent=text;pendingUpdateUrl=url||'';
-  if(btn){btn.disabled=false;btn.textContent=action||'CHECK FOR UPDATE';btn.onclick=pendingUpdateUrl?installPublishedUpdate:checkForUpdate}
-}
-async function checkForUpdate(){
-  let btn=document.getElementById('updateButton');if(btn)btn.disabled=true;
-  setUpdateUi('CHECKING','Checking the signed Hunter release channel…','CHECKING…','');
-  try{
-    let r=await fetch(UPDATE_MANIFEST,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
-    let u=await r.json();
-    let hasParts=Array.isArray(u.parts)&&u.parts.length>0;
-    let url=String(u.url||u.downloadUrl||'');
-    if(u.version&&newerVersion(u.version,UI_VERSION)&&(hasParts||/^https:\/\//i.test(url))){
-      setUpdateUi('UPDATE AVAILABLE','Version '+u.version+' is ready. Android will verify and install it over the current app while keeping local settings.','INSTALL UPDATE','native');return;
-    }
-    setUpdateUi('UP TO DATE','Hunter Alpha v'+UI_VERSION+' is the latest published version.','CHECK AGAIN','');
-  }catch(e){setUpdateUi('OFFLINE','Could not reach the update channel.','TRY AGAIN','')}
-}
-function installPublishedUpdate(){
-  if(!pendingUpdateUrl)return checkForUpdate();
-  let btn=document.getElementById('updateButton');
-  if(btn){btn.disabled=true;btn.textContent='PREPARING UPDATE…'}
-  HunterNative.installUpdate(UPDATE_MANIFEST);
-  setTimeout(()=>{if(btn){btn.disabled=false;btn.textContent='INSTALL UPDATE'}},2500);
 }
 function resetOnboarding(){HunterNative.resetNativeState();localStorage.clear();location.reload()}
 window.hunterBack=function(){
